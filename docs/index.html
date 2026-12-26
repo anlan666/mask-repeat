@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self' blob: data:; media-src blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Mask Repeat · Mask a whole batch</title>
+    <meta
+      name="description"
+      content="Redact the same regions across a batch of screenshots. Draw once, check every frame, export flattened PNGs as a ZIP locally."
+    />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="row">
+        <svg viewBox="0 0 32 32" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+          <rect width="32" height="32" rx="7" fill="#6541e7" />
+          <path d="M6 8h20v6H6zM6 18h12v6H6zM21 18h5v6h-5z" fill="#fff" /></svg
+        ><strong>Mask Repeat</strong>
+      </div>
+      <nav class="row">
+        <span class="muted">Local processing · No uploads</span>
+        <a
+          class="btn"
+          href="https://github.com/anlan666/mask-repeat/blob/main/README.zh-CN.md"
+          target="_blank"
+          rel="noopener"
+          >中文指南</a
+        >
+        <a class="btn" href="https://github.com/anlan666/mask-repeat" target="_blank" rel="noopener"
+          >GitHub ↗</a
+        >
+      </nav>
+    </header>
+    <main>
+      <noscript>Enable JavaScript to process files in this tab.</noscript>
+      <div class="bar intro">
+        <div>
+          <h1>Cover it once. Check every frame.</h1>
+          <p>
+            Draw solid masks over repeated details in screenshots. Review the batch before saving
+            flattened PNGs.
+          </p>
+        </div>
+        <div class="row">
+          <button id="demo">Demo</button><button id="open" class="primary">Open images</button>
+        </div>
+      </div>
+      <p id="notice" role="status" aria-live="polite"></p>
+      <div class="grid layout">
+        <section class="stack">
+          <div class="panel stack">
+            <div class="bar">
+              <div class="row" id="colors" aria-label="Mask color"></div>
+              <div class="row">
+                <button id="undo">Undo</button><button id="redo">Redo</button
+                ><button id="reset">Clear masks</button>
+              </div>
+            </div>
+            <div class="stage" id="stage">
+              <canvas
+                id="canvas"
+                aria-label="Drag on the image to draw a mask. The Add mask form also supports the keyboard."
+              ></canvas>
+            </div>
+            <div class="bar">
+              <small id="current"></small>
+              <div class="row">
+                <button id="one">Save PNG</button
+                ><button id="review" class="primary">Check &amp; next</button>
+              </div>
+            </div>
+          </div>
+          <div id="strip" class="row"></div>
+          <details class="panel">
+            <summary>Placement and privacy</summary>
+            <p>
+              Coordinates scale with image width and height. Different layouts can expose details.
+              The exported PNG is redrawn on white with opaque masks at native resolution. No
+              original files, reversible layers or original filenames are stored in the ZIP. Check
+              margins and surrounding context before sharing.
+            </p>
+          </details>
+        </section>
+        <aside class="stack">
+          <section class="panel stack">
+            <span class="overline">Batch review</span>
+            <h2 id="count"></h2>
+            <progress id="progress" value="0" max="1"></progress
+            ><button class="primary" id="zip">Save ZIP</button
+            ><small>Check each frame after drawing. New or edited masks reset all checks.</small>
+          </section>
+          <section class="panel stack">
+            <div class="bar">
+              <h2>Shared masks</h2>
+              <span id="maskCount" class="pill"></span>
+            </div>
+            <div id="regions"></div>
+            <details>
+              <summary>Add a mask by coordinates</summary>
+              <div id="inputs" class="two"></div>
+              <button id="add">Add mask</button>
+            </details>
+            <div class="row">
+              <button id="template">Save template</button><button id="import">Load</button>
+            </div>
+            <small
+              >Templates contain relative coordinates and colors only. Load a template after opening
+              the batch.</small
+            >
+          </section>
+        </aside>
+      </div>
+    </main>
+    <footer>
+      <span>Mask Repeat · MIT · No telemetry</span>
+      <div class="row">
+        <a href="https://github.com/anlan666/mask-repeat#readme" target="_blank" rel="noopener"
+          >Documentation</a
+        ><a href="https://github.com/anlan666/mask-repeat/issues" target="_blank" rel="noopener"
+          >Report an issue</a
+        >
+      </div>
+    </footer>
+    <script src="core.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

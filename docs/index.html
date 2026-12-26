@@ -15,6 +15,34 @@
     />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="style.css" />
+    <!-- social-preview -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Mask Repeat · Draw once and redact a batch" />
+    <meta
+      property="og:description"
+      content="Redact the same regions across a batch of screenshots. Draw once, check every frame, export flattened PNGs as a ZIP locally."
+    />
+    <meta property="og:url" content="https://anlan666.github.io/mask-repeat/" />
+    <meta property="og:image" content="https://anlan666.github.io/mask-repeat/social.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:type" content="image/png" />
+    <meta
+      property="og:image:alt"
+      content="The same two solid masks cover details on three different frames."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Mask Repeat · Draw once and redact a batch" />
+    <meta
+      name="twitter:description"
+      content="Redact the same regions across a batch of screenshots. Draw once, check every frame, export flattened PNGs as a ZIP locally."
+    />
+    <meta name="twitter:image" content="https://anlan666.github.io/mask-repeat/social.png" />
+    <meta
+      name="twitter:image:alt"
+      content="The same two solid masks cover details on three different frames."
+    />
+    <!-- /social-preview -->
   </head>
   <body>
     <header>
@@ -51,10 +79,16 @@
         <section class="stack">
           <div class="panel stack">
             <div class="bar">
-              <div class="row" id="colors" aria-label="Mask color"></div>
+              <div class="row">
+                <div class="row" id="colors" aria-label="Mask color"></div>
+                <select id="scope" aria-label="Apply new masks to">
+                  <option value="all">All images</option>
+                  <option value="single">This image only</option>
+                </select>
+              </div>
               <div class="row">
                 <button id="undo">Undo</button><button id="redo">Redo</button
-                ><button id="reset">Clear masks</button>
+                ><button id="reset">Clear all masks</button>
               </div>
             </div>
             <div class="stage" id="stage">
@@ -88,11 +122,11 @@
             <h2 id="count"></h2>
             <progress id="progress" value="0" max="1"></progress
             ><button class="primary" id="zip">Save ZIP</button
-            ><small>Check each frame after drawing. New or edited masks reset all checks.</small>
+            ><small>Each image needs a mask and a check. Recheck only the images you change.</small>
           </section>
           <section class="panel stack">
             <div class="bar">
-              <h2>Shared masks</h2>
+              <h2>Masks on this image</h2>
               <span id="maskCount" class="pill"></span>
             </div>
             <div id="regions"></div>
@@ -105,8 +139,7 @@
               <button id="template">Save template</button><button id="import">Load</button>
             </div>
             <small
-              >Templates contain relative coordinates and colors only. Load a template after opening
-              the batch.</small
+              >Templates replace shared masks only. Single-image masks stay in this batch.</small
             >
           </section>
         </aside>

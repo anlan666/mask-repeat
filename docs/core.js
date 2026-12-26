@@ -23,6 +23,7 @@ const MaskRepeat = (() => {
     return data.rects.map((r) => {
       if (
         !r ||
+        r.frame !== undefined ||
         ![r.left, r.top, r.right, r.bottom].every(
           (n) => typeof n === 'number' && n >= 0 && n <= 1,
         ) ||
@@ -34,8 +35,35 @@ const MaskRepeat = (() => {
       return bounds(r.left, r.top, r.right, r.bottom, r.color)
     })
   }
+  // A frame number exists only inside this batch. Never serialize it, or
+  // accidentally turn a one-off exception into a rule for the next batch.
+  const applies = (r, frame) => r.frame === undefined || r.frame === frame
+  const visible = (rects, frame) => rects.filter((r) => applies(r, frame))
+  const shared = (rects) => rects.filter((r) => r.frame === undefined)
+  function withTemplate(rects, data) {
+    return [...validate(data), ...rects.filter((r) => r.frame !== undefined)]
+  }
   function encode(rects) {
-    return JSON.stringify({ version: 1, rects: validate({ version: 1, rects }) }, null, 2)
+    return JSON.stringify(
+      { version: 1, rects: validate({ version: 1, rects: shared(rects) }) },
+      null,
+      2,
+    )
+  }
+  function retainChecks(previous, next, checked) {
+    // The editor uses immutable masks and snapshots. Layer order matters
+    // when rectangles overlap. Reverting an edit never re-checks an image.
+    return new Set(
+      [...checked].filter((frame) => {
+        const before = visible(previous, frame)
+        const after = visible(next, frame)
+        return (
+          after.length > 0 &&
+          before.length === after.length &&
+          before.every((r, i) => r === after[i])
+        )
+      }),
+    )
   }
   function draw(ctx, image, rects) {
     const { width: w, height: h } = image
@@ -57,7 +85,10 @@ const MaskRepeat = (() => {
     return (
       count > 0 &&
       rects.length > 0 &&
-      Array.from({ length: count }, (_, i) => checked.has(i)).every(Boolean)
+      Array.from(
+        { length: count },
+        (_, i) => checked.has(i) && rects.some((r) => applies(r, i)),
+      ).every(Boolean)
     )
   }
   function fileName(i) {
@@ -121,6 +152,22 @@ const MaskRepeat = (() => {
     v.setUint32(16, offset, true)
     return new Blob([...chunks, ...directory, end], { type: 'application/zip' })
   }
-  return { bounds, pixels, validate, encode, draw, colors, canExport, fileName, crc32, zip }
+  return {
+    bounds,
+    pixels,
+    applies,
+    visible,
+    shared,
+    retainChecks,
+    withTemplate,
+    validate,
+    encode,
+    draw,
+    colors,
+    canExport,
+    fileName,
+    crc32,
+    zip,
+  }
 })()
 if (typeof module !== 'undefined') module.exports = MaskRepeat

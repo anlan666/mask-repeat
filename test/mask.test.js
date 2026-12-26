@@ -80,3 +80,36 @@ test('ZIP contains two concrete central directory pointers', async () => {
 test('ZIP interoperability vector', () =>
   assert.equal(M.crc32(new TextEncoder().encode('123456789')), 0xcbf43926))
 test('empty archives are rejected', () => assert.throws(() => M.zip([])))
+
+test('frame zero is a real exception and siblings only see their own layers', () => {
+  const first = { ...r, frame: 0 }
+  const second = { ...r, frame: 1, color: M.colors[2] }
+  assert.deepEqual(M.visible([first, second, r], 0), [first, r])
+  assert.deepEqual(M.visible([first, second, r], 1), [second, r])
+  assert.deepEqual(M.visible([first, second, r], 2), [r])
+})
+test('a checked frame with no visible mask blocks export', () => {
+  const only = { ...r, frame: 0 }
+  assert.equal(M.canExport(2, [only], new Set([0, 1])), false)
+  assert.equal(M.canExport(2, [only, { ...r, frame: 1 }], new Set([0, 1])), true)
+})
+test('edits, undo and redo invalidate only affected approvals and cannot restore a check', () => {
+  const extra = { ...r, frame: 1 }
+  const a = [r],
+    b = [r, extra]
+  const checked = new Set([0, 1, 2])
+  const keep = M.retainChecks(a, b, checked)
+  assert.deepEqual([...keep], [0, 2])
+  assert.deepEqual([...M.retainChecks(b, a, keep)], [0, 2])
+  assert.deepEqual([...M.retainChecks(b, a, checked)], [0, 2])
+  assert.equal(M.retainChecks(b, [extra], checked).size, 0)
+  assert.deepEqual([...M.retainChecks(b, [extra, r], checked)], [0, 2])
+})
+test('import and export do not transfer frame-specific rectangles', () => {
+  const local = { ...r, frame: 0, color: M.colors[2] }
+  const replacement = M.bounds(0, 0, 1, 1)
+  const data = JSON.parse(M.encode([replacement, local]))
+  assert.deepEqual(data.rects, [replacement])
+  assert.deepEqual(M.withTemplate([r, local], data), [replacement, local])
+  assert.throws(() => M.withTemplate([], { version: 1, rects: [local] }), /Invalid/)
+})

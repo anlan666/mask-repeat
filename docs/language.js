@@ -6,6 +6,9 @@ const LocaleUI = (() => {
   // Capture the original interface before app.js reads files or builds tables.
   // Never search through transcripts, file names, imported rows or editor text.
   const labels = {
+    'Apply new masks to': '新遮挡应用范围',
+    'All images': '全部图片',
+    'This image only': '仅当前图片',
     'Local processing · No uploads': '本机处理 · 文件不上传',
     Documentation: '使用说明',
     'Report an issue': '反馈问题',
@@ -19,7 +22,7 @@ const LocaleUI = (() => {
     'Open images': '打开图片',
     Undo: '撤销',
     Redo: '重做',
-    'Clear masks': '清空遮挡',
+    'Clear all masks': '清空全部遮挡',
     'Save PNG': '保存 PNG',
     'Check & next': '确认并继续',
     'Placement and privacy': '位置与隐私',
@@ -27,15 +30,15 @@ const LocaleUI = (() => {
       '坐标会随图片宽高缩放，版式差异可能让信息露出。导出时以原始尺寸在白底上重新绘制，遮挡完全不透明。ZIP 不含原图、可还原的图层或原始文件名。分享前请检查边缘和周边内容。',
     'Batch review': '逐张复核',
     'Save ZIP': '保存 ZIP',
-    'Check each frame after drawing. New or edited masks reset all checks.':
-      '画完后逐张检查。每次修改遮挡都需要重新确认。',
-    'Shared masks': '共享遮挡',
+    'Each image needs a mask and a check. Recheck only the images you change.':
+      '每张图至少要有一个遮挡并通过复核。修改后只需重新确认受影响的图片。',
+    'Masks on this image': '本张的遮挡',
     'Add a mask by coordinates': '按坐标添加遮挡',
     'Add mask': '添加遮挡',
     'Save template': '保存模板',
     Load: '导入',
-    'Templates contain relative coordinates and colors only. Load a template after opening the batch.':
-      '模板只记录相对坐标和颜色。请先打开图片，再导入模板。',
+    'Templates replace shared masks only. Single-image masks stay in this batch.':
+      '模板只保存和替换共享遮挡。单张遮挡会保留在当前批次。',
     'Mask Repeat · MIT · No telemetry': 'Mask Repeat · MIT · 无遥测',
     Image: '图片',
     'All checked': '已全部确认',

@@ -71,18 +71,26 @@ let images = [],
   checked = new Set(),
   busy = false,
   synthetic = true
+function scoped(rect) {
+  return $('#scope').value === 'single' ? { ...rect, frame: index } : rect
+}
+function install(next) {
+  checked = M.retainChecks(rects, next, checked)
+  rects = next
+  start = null
+  render()
+}
 function mutate(next) {
   if (busy) return
   if (next.length > 250) {
+    paint()
     notice('Limit of 250 masks.', true)
     return
   }
   past.push(rects)
   if (past.length > 120) past.shift()
   future = []
-  rects = next
-  checked.clear()
-  render()
+  install(next)
 }
 function go(i) {
   if (!busy) {
@@ -95,12 +103,14 @@ function paint(draft) {
   const img = images[index]
   if (canvas.width !== img.width) canvas.width = img.width
   if (canvas.height !== img.height) canvas.height = img.height
-  M.draw(canvas.getContext('2d'), img, draft ? [...rects, draft] : rects)
+  const active = M.visible(rects, index)
+  M.draw(canvas.getContext('2d'), img, draft ? [...active, draft] : active)
 }
 function render(clear = true) {
   if (clear) notice()
   paint()
   const img = images[index],
+    active = M.visible(rects, index),
     total = images.length
   $('#current').textContent =
     `${synthetic ? say('Demo') : say('Image')} ${index + 1} / ${total} · ${img.width} × ${img.height}${checked.has(index) ? say(' · Checked', ' · 已确认') : ''}`
@@ -111,8 +121,8 @@ function render(clear = true) {
   $('#progress').max = total
   $('#progress').value = checked.size
   $('#zip').disabled = !M.canExport(total, rects, checked)
-  $('#one').disabled = !checked.has(index)
-  $('#review').disabled = !rects.length || checked.size === total
+  $('#one').disabled = !active.length || !checked.has(index)
+  $('#review').disabled = !active.length || checked.size === total
   $('#review').textContent =
     checked.size === total
       ? say('All checked')
@@ -122,13 +132,15 @@ function render(clear = true) {
   $('#undo').disabled = !past.length
   $('#redo').disabled = !future.length
   $('#reset').disabled = !rects.length
-  $('#template').disabled = !rects.length
-  $('#maskCount').textContent = rects.length
+  $('#template').disabled = !M.shared(rects).length
+  $('#maskCount').textContent = active.length
   $('#regions').innerHTML =
     rects
       .map((r, i) => {
+        if (!M.applies(r, index)) return ''
+        const label = r.frame === undefined ? say('All', '全部') : say('Here', '本张')
         const [x, y, w, h] = M.pixels(r, img.width, img.height)
-        return `<div class="bar"><div class="row"><i class="swatch" style="background:${r.color}"></i><small class="mono">${w}×${h} @ ${x},${y}</small></div><button data-delete="${i}" aria-label="${say('Remove mask', '删除遮挡')} ${i + 1}">×</button></div>`
+        return `<div class="bar"><div class="row"><i class="swatch" style="background:${r.color}"></i><small>${label}</small><small class="mono">${w}×${h} @ ${x},${y}</small></div><button data-delete="${i}" aria-label="${say('Remove mask', '删除遮挡')} ${i + 1}">×</button></div>`
       })
       .join('') || `<small>${say('Drag a rectangle on the image.')}</small>`
   const strip = $('#strip')
@@ -143,7 +155,7 @@ function render(clear = true) {
     c.height = Math.max(1, Math.round(image.height * scale))
     const ctx = c.getContext('2d')
     ctx.drawImage(image, 0, 0, c.width, c.height)
-    for (const r of rects) {
+    for (const r of M.visible(rects, i)) {
       ctx.fillStyle = r.color
       ctx.fillRect(...M.pixels(r, c.width, c.height))
     }
@@ -175,7 +187,7 @@ canvas.onpointerup = (e) => {
   const p = start.p
   start = null
   try {
-    mutate([...rects, M.bounds(...p, ...position(e), color)])
+    mutate([...rects, scoped(M.bounds(...p, ...position(e), color))])
   } catch (err) {
     paint()
     notice(err.message, true)
@@ -208,17 +220,13 @@ $('#regions').onclick = (e) => {
 $('#undo').onclick = () => {
   if (past.length && !busy) {
     future.push(rects)
-    rects = past.pop()
-    checked.clear()
-    render()
+    install(past.pop())
   }
 }
 $('#redo').onclick = () => {
   if (future.length && !busy) {
     past.push(rects)
-    rects = future.pop()
-    checked.clear()
-    render()
+    install(future.pop())
   }
 }
 $('#reset').onclick = () => mutate([])
@@ -233,13 +241,13 @@ $('#add').onclick = () => {
   try {
     if (coords.some((x) => !(x >= 0 && x <= 1)) || coords[0] >= coords[2] || coords[1] >= coords[3])
       throw Error('Enter ordered edges from 0 to 100%.')
-    mutate([...rects, M.bounds(...coords, color)])
+    mutate([...rects, scoped(M.bounds(...coords, color))])
   } catch (e) {
     notice(e.message, true)
   }
 }
 $('#review').onclick = () => {
-  if (busy || !rects.length) return
+  if (busy || !M.visible(rects, index).length) return
   checked.add(index)
   const next = images.findIndex((_, i) => !checked.has(i))
   if (next >= 0) index = next
@@ -247,6 +255,7 @@ $('#review').onclick = () => {
 }
 function replace(batch, initial = [], demo = false) {
   for (const im of images) im.close?.()
+  $('#scope').value = 'all'
   images = batch
   rects = initial
   past = []
@@ -291,12 +300,16 @@ window.addEventListener('paste', (e) => {
   if (files.length) load(files).catch((e) => notice(e.message, true))
 })
 $('#template').onclick = () => save('shared-masks.json', M.encode(rects))
-pick('#import', '.json', async (f) => mutate(M.validate(JSON.parse(await readText(f, 1)))))
-async function png(img) {
+pick('#import', '.json', async (f) => {
+  const batch = images
+  const data = JSON.parse(await readText(f, 1))
+  if (batch === images && !busy) mutate(M.withTemplate(rects, data))
+})
+async function png(img, frame) {
   const output = document.createElement('canvas')
   output.width = img.width
   output.height = img.height
-  M.draw(output.getContext('2d', { alpha: false }), img, rects)
+  M.draw(output.getContext('2d', { alpha: false }), img, M.visible(rects, frame))
   const blob = await new Promise((resolve) => output.toBlob(resolve, 'image/png'))
   output.width = output.height = 1
   if (!blob) throw Error('Image too large for this browser')
@@ -306,14 +319,14 @@ async function exportImages(all) {
   if (
     busy ||
     !checked.has(index) ||
-    !rects.length ||
+    !M.visible(rects, index).length ||
     (all && !M.canExport(images.length, rects, checked))
   )
     return
   busy = true
   try {
     if (!all) {
-      save(M.fileName(index), await png(images[index]))
+      save(M.fileName(index), await png(images[index], index))
       return
     }
     const bytes = []
@@ -324,7 +337,7 @@ async function exportImages(all) {
           `正在合成第 ${i + 1} / ${images.length} 张…`,
         ),
       )
-      bytes.push(new Uint8Array(await (await png(img)).arrayBuffer()))
+      bytes.push(new Uint8Array(await (await png(img, i)).arrayBuffer()))
     }
     save('masked-screenshots.zip', M.zip(bytes))
     notice('ZIP generated. Inspect the exported PNGs before sharing.')

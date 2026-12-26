@@ -27,3 +27,16 @@ For confidential material, download the [source ZIP](https://github.com/anlan666
 Use a current browser with Canvas and createImageBitmap. Limit each batch to 30 files, 25 MiB per input, 12,000 pixels on either side and 48 million pixels total. Decoding can still use substantial memory. Animated inputs are not supported as animations.
 
 Please use made-up screenshots in issues. Improvements to keyboard editing or region handles are welcome with an accompanying test.
+
+<!-- portable -->
+
+## Carry a single HTML file
+
+Open the demo in [English](https://anlan666.github.io/mask-repeat/?lang=en) or [简体中文](https://anlan666.github.io/mask-repeat/?lang=zh). Switch languages from the header. With Node.js 20+ you can also turn a reviewed checkout into one self-contained file. Keep it on a USB drive or use it on a machine without internet access.
+
+```sh
+node scripts/standalone.js > mask-repeat.html
+node --test
+```
+
+Open `mask-repeat.html` in a modern desktop browser. Each script, the stylesheet, the icon and the MIT license are included. The builder reads the checked-in files only. It has no access to a browser session. Documentation links still need a network connection.

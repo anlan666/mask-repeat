@@ -3,7 +3,7 @@ const $ = (selector, root = document) => root.querySelector(selector)
 const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector))
 function notice(message = '', bad = false) {
   const banner = $('#notice')
-  banner.textContent = message
+  banner.textContent = say(message)
   banner.classList.toggle('bad', bad)
 }
 function save(name, data, mime = 'application/json') {
@@ -97,14 +97,17 @@ function paint(draft) {
   if (canvas.height !== img.height) canvas.height = img.height
   M.draw(canvas.getContext('2d'), img, draft ? [...rects, draft] : rects)
 }
-function render() {
-  notice()
+function render(clear = true) {
+  if (clear) notice()
   paint()
   const img = images[index],
     total = images.length
   $('#current').textContent =
-    `${synthetic ? 'Demo' : 'Image'} ${index + 1} / ${total} · ${img.width} × ${img.height}${checked.has(index) ? ' · Checked' : ''}`
-  $('#count').textContent = `${checked.size} of ${total} checked`
+    `${synthetic ? say('Demo') : say('Image')} ${index + 1} / ${total} · ${img.width} × ${img.height}${checked.has(index) ? say(' · Checked', ' · 已确认') : ''}`
+  $('#count').textContent = say(
+    `${checked.size} of ${total} checked`,
+    `已确认 ${checked.size} / ${total} 张`,
+  )
   $('#progress').max = total
   $('#progress').value = checked.size
   $('#zip').disabled = !M.canExport(total, rects, checked)
@@ -112,10 +115,10 @@ function render() {
   $('#review').disabled = !rects.length || checked.size === total
   $('#review').textContent =
     checked.size === total
-      ? 'All checked'
+      ? say('All checked')
       : total - checked.size === 1 && !checked.has(index)
-        ? 'Check final image'
-        : 'Check & next'
+        ? say('Check final image')
+        : say('Check & next')
   $('#undo').disabled = !past.length
   $('#redo').disabled = !future.length
   $('#reset').disabled = !rects.length
@@ -125,9 +128,9 @@ function render() {
     rects
       .map((r, i) => {
         const [x, y, w, h] = M.pixels(r, img.width, img.height)
-        return `<div class="bar"><div class="row"><i class="swatch" style="background:${r.color}"></i><small class="mono">${w}×${h} @ ${x},${y}</small></div><button data-delete="${i}" aria-label="Remove mask ${i + 1}">×</button></div>`
+        return `<div class="bar"><div class="row"><i class="swatch" style="background:${r.color}"></i><small class="mono">${w}×${h} @ ${x},${y}</small></div><button data-delete="${i}" aria-label="${say('Remove mask', '删除遮挡')} ${i + 1}">×</button></div>`
       })
-      .join('') || '<small>Drag a rectangle on the image.</small>'
+      .join('') || `<small>${say('Drag a rectangle on the image.')}</small>`
   const strip = $('#strip')
   strip.replaceChildren()
   for (const [i, image] of images.entries()) {
@@ -145,7 +148,7 @@ function render() {
       ctx.fillRect(...M.pixels(r, c.width, c.height))
     }
     const t = document.createElement('span')
-    t.textContent = `${checked.has(i) ? '✓ ' : ''}Frame ${i + 1}`
+    t.textContent = `${checked.has(i) ? '✓ ' : ''}${say('Frame', '图片')} ${i + 1}`
     b.append(c, t)
     strip.append(b)
   }
@@ -188,7 +191,7 @@ function colors() {
   $('#colors').innerHTML = M.colors
     .map(
       (c, i) =>
-        `<button aria-label="${['Black', 'White', 'Purple', 'Yellow'][i]} mask" data-color="${c}" style="background:${c}" aria-pressed="${color === c}"></button>`,
+        `<button aria-label="${say(['Black', 'White', 'Purple', 'Yellow'][i] + ' mask', ['黑色遮挡', '白色遮挡', '紫色遮挡', '黄色遮挡'][i])}" data-color="${c}" style="background:${c}" aria-pressed="${color === c}"></button>`,
     )
     .join('')
 }
@@ -222,7 +225,7 @@ $('#reset').onclick = () => mutate([])
 $('#inputs').innerHTML = ['Left', 'Top', 'Right', 'Bottom']
   .map(
     (label, i) =>
-      `<label>${label} %<input type="number" min="0" max="100" step=".1" value="${[10, 10, 40, 20][i]}"></label>`,
+      `<label>${say(label)} %<input type="number" min="0" max="100" step=".1" value="${[10, 10, 40, 20][i]}"></label>`,
   )
   .join('')
 $('#add').onclick = () => {
@@ -315,7 +318,12 @@ async function exportImages(all) {
     }
     const bytes = []
     for (const [i, img] of images.entries()) {
-      notice(`Flattening ${i + 1} / ${images.length}…`)
+      notice(
+        say(
+          `Flattening ${i + 1} / ${images.length}…`,
+          `正在合成第 ${i + 1} / ${images.length} 张…`,
+        ),
+      )
       bytes.push(new Uint8Array(await (await png(img)).arrayBuffer()))
     }
     save('masked-screenshots.zip', M.zip(bytes))
@@ -371,3 +379,11 @@ $('#demo').onclick = () => {
 }
 colors()
 $('#demo').click()
+
+LocaleUI.onChange(() => {
+  $$('#inputs label').forEach((node, i) => {
+    node.firstChild.data = say(['Left', 'Top', 'Right', 'Bottom'][i]) + ' %'
+  })
+  colors()
+  if (images.length) render(false)
+})
